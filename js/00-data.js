@@ -3425,7 +3425,7 @@ function _origEnforce() {
       + 'padding:11px 16px;text-align:center;letter-spacing:.3px;'
       + 'box-shadow:0 2px 14px rgba(0,0,0,.45);border-bottom:2px solid #ffcf5a;';
     // ⚠️中性措辭·勿加「盜版/未授權/廣告/惡意」等指控（授權允許非商業轉載→指控合法轉載者有毀謗風險）
-    bar.innerHTML = '📢 這是<span style="color:#ffcf5a">特供 Roze</span> 的版本。';
+    bar.innerHTML = '📢 這是供 <span style="color:#ffcf5a">gty&amp;zrz</span> 游玩的版本。';
     document.body.appendChild(bar);
   } catch (_) {}
 }
