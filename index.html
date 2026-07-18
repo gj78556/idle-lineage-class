@@ -8,6 +8,16 @@
     <meta http-equiv="Expires" content="0">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script>
+      (function () {
+        if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js?v=20260718-no-store-1', { scope: './' })
+            .then(function (reg) { if (reg && reg.update) reg.update(); })
+            .catch(function () {});
+        });
+      })();
+    </script>
+    <script>
       // 📱 手機使用真實裝置寬度，交由手機專用 CSS 重新排列；桌機維持原本流動三欄版面。
       (function () {
         var DESIGN_W = 1180;   // 保留舊版相容欄位；新版手機不再強制套用此設計寬度。

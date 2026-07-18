@@ -35,6 +35,7 @@ jobs:
           cp .codex-custom/js/offline.js js/offline.js
           cp .codex-custom/js/afk-dashboard.js js/afk-dashboard.js
           cp .codex-custom/css/afk-app.css css/afk-app.css
+          cp .codex-custom/sw.js sw.js
           cp .codex-custom/AFK_APP_PATCH_NOTES.md AFK_APP_PATCH_NOTES.md
 
           python3 - <<'PY'
@@ -45,6 +46,16 @@ jobs:
           html = path.read_text(encoding="utf-8")
 
           custom_css = '    <link rel="stylesheet" href="css/afk-app.css?v=20260718-afk-app">'
+          cache_script = '''    <script>
+      (function () {
+        if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('sw.js?v=20260718-no-store-1', { scope: './' })
+            .then(function (reg) { if (reg && reg.update) reg.update(); })
+            .catch(function () {});
+        });
+      })();
+    </script>'''
           custom_scripts = [
               '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
               '    <script src="js/afk-dashboard.js?v=20260718-afk-defense-1"></script>',
@@ -52,6 +63,12 @@ jobs:
 
           for line in [custom_css, *custom_scripts]:
               html = html.replace(line + "\n", "").replace(line, "")
+          html = re.sub(
+              r"    <script>\n\s*\(function \(\) \{\n\s*if \(!\('serviceWorker' in navigator\)[\s\S]*?sw\.js\?v=[^']+[\s\S]*?</script>\n",
+              "",
+              html,
+              count=1,
+          )
 
           if 'css/tailwind-built.css' in html:
               html = html.replace(
@@ -63,6 +80,15 @@ jobs:
               html = html.replace('</head>', custom_css + '\n</head>', 1)
           else:
               raise SystemExit('index.html missing </head>')
+
+          if '<meta name="viewport"' in html:
+              html = html.replace(
+                  re.search(r'    <meta name="viewport"[^>]*>', html).group(0),
+                  re.search(r'    <meta name="viewport"[^>]*>', html).group(0) + '\n' + cache_script,
+                  1,
+              )
+          elif '</head>' in html:
+              html = html.replace('</head>', cache_script + '\n</head>', 1)
 
           insert = "\n".join(custom_scripts)
           if '</body>' in html:
@@ -82,7 +108,7 @@ jobs:
           data_path = Path("js/00-data.js")
           data = data_path.read_text(encoding="utf-8")
           data = re.sub(
-              r"// 官方版指引橫幅[\\s\\S]*?function _origEnforce\\(\\) \\{[\\s\\S]*?\\n\\}\\n\\ntry \\{",
+              r"// 官方版指引橫幅[\s\S]*?function _origEnforce\(\) \{[\s\S]*?\n\}\n\ntry \{",
               "// 頂部橫幅已停用，避免遮住遊戲畫面。\\nfunction _origEnforce() {\\n  return;\\n}\\n\\ntry {",
               data,
               count=1,
