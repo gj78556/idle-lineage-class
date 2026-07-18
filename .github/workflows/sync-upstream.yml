@@ -72,7 +72,7 @@ jobs:
 
           html = re.sub(
               r'js/00-data\\.js\\?v=[^"]+',
-              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-gty-zrz-1',
+              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-no-banner-1',
               html,
               count=1,
           )
@@ -82,14 +82,13 @@ jobs:
           data_path = Path("js/00-data.js")
           data = data_path.read_text(encoding="utf-8")
           data = re.sub(
-              r"bar\\.innerHTML = '📢 這是<span style=\"color:#ffcf5a\">非官方轉載版本</span>，內容可能不是最新。'\\n"
-              r"\\s*\\+ '本遊戲<span style=\"color:#ffcf5a\">永久免費</span>，前往<span style=\"color:#ffcf5a\">官方最新版</span>：'\\n"
-              r"\\s*\\+ '<a href=\"' \\+ url \\+ '\" style=\"color:#ffcf5a;font-weight:bold;text-decoration:underline\">'\\n"
-              r"\\s*\\+ 'shines871\\.github\\.io/idle-lineage-class</a>';",
-              "bar.innerHTML = '📢 這是供 <span style=\"color:#ffcf5a\">gty&amp;zrz</span> 游玩的版本。';",
+              r"// 官方版指引橫幅[\\s\\S]*?function _origEnforce\\(\\) \\{[\\s\\S]*?\\n\\}\\n\\ntry \\{",
+              "// 頂部橫幅已停用，避免遮住遊戲畫面。\\nfunction _origEnforce() {\\n  return;\\n}\\n\\ntry {",
               data,
               count=1,
           )
+          if "function _origEnforce() {\\n  return;\\n}" not in data:
+              raise SystemExit("failed to disable origin banner")
           data_path.write_text(data, encoding="utf-8")
           PY
 
