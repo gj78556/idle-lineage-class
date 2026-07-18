@@ -1,0 +1,92 @@
+name: Sync upstream and reapply AFK app patch
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 20 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pull latest upstream snapshot
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/idle-lineage-upstream
+          git clone --depth 1 https://github.com/shines871/idle-lineage-class.git /tmp/idle-lineage-upstream
+          rsync -a --delete \
+            --exclude ".git" \
+            --exclude ".github" \
+            --exclude ".codex-custom" \
+            /tmp/idle-lineage-upstream/ ./
+
+      - name: Reapply AFK app patch
+        run: |
+          set -euo pipefail
+          mkdir -p js css
+          cp .codex-custom/js/offline.js js/offline.js
+          cp .codex-custom/js/afk-dashboard.js js/afk-dashboard.js
+          cp .codex-custom/css/afk-app.css css/afk-app.css
+          cp .codex-custom/AFK_APP_PATCH_NOTES.md AFK_APP_PATCH_NOTES.md
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("index.html")
+          html = path.read_text(encoding="utf-8")
+
+          custom_css = '    <link rel="stylesheet" href="css/afk-app.css?v=20260718-afk-app">'
+          custom_scripts = [
+              '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260718-afk-app"></script>',
+          ]
+
+          for line in [custom_css, *custom_scripts]:
+              html = html.replace(line + "\n", "").replace(line, "")
+
+          if 'css/tailwind-built.css' in html:
+              html = html.replace(
+                  '    <link rel="stylesheet" href="css/tailwind-built.css"',
+                  custom_css + '\n    <link rel="stylesheet" href="css/tailwind-built.css"',
+                  1,
+              )
+          elif '</head>' in html:
+              html = html.replace('</head>', custom_css + '\n</head>', 1)
+          else:
+              raise SystemExit('index.html missing </head>')
+
+          insert = "\n".join(custom_scripts)
+          if '</body>' in html:
+              html = html.replace('</body>', insert + '\n</body>', 1)
+          else:
+              raise SystemExit('index.html missing </body>')
+
+          path.write_text(html, encoding="utf-8")
+          PY
+
+      - name: Validate patched scripts
+        run: |
+          set -euo pipefail
+          node --check js/offline.js
+          node --check js/afk-dashboard.js
+
+      - name: Commit synchronized update
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No upstream changes to sync."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Sync upstream and reapply AFK app patch"
+          git push
