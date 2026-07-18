@@ -38,6 +38,7 @@ jobs:
           cp .codex-custom/AFK_APP_PATCH_NOTES.md AFK_APP_PATCH_NOTES.md
 
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           path = Path("index.html")
@@ -69,7 +70,27 @@ jobs:
           else:
               raise SystemExit('index.html missing </body>')
 
+          html = re.sub(
+              r'js/00-data\\.js\\?v=[^"]+',
+              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-roze-special-1',
+              html,
+              count=1,
+          )
+
           path.write_text(html, encoding="utf-8")
+
+          data_path = Path("js/00-data.js")
+          data = data_path.read_text(encoding="utf-8")
+          data = re.sub(
+              r"bar\\.innerHTML = '📢 這是<span style=\"color:#ffcf5a\">非官方轉載版本</span>，內容可能不是最新。'\\n"
+              r"\\s*\\+ '本遊戲<span style=\"color:#ffcf5a\">永久免費</span>，前往<span style=\"color:#ffcf5a\">官方最新版</span>：'\\n"
+              r"\\s*\\+ '<a href=\"' \\+ url \\+ '\" style=\"color:#ffcf5a;font-weight:bold;text-decoration:underline\">'\\n"
+              r"\\s*\\+ 'shines871\\.github\\.io/idle-lineage-class</a>';",
+              "bar.innerHTML = '📢 這是<span style=\"color:#ffcf5a\">特供 Roze</span> 的版本。';",
+              data,
+              count=1,
+          )
+          data_path.write_text(data, encoding="utf-8")
           PY
 
       - name: Validate patched scripts
