@@ -20,6 +20,10 @@
         catch (e) { return String(Math.floor(n || 0)); }
     }
 
+    function fmtAc(v) {
+        return (v === '' || v == null || Number.isNaN(Number(v))) ? '-' : String(Math.floor(Number(v)));
+    }
+
     function fmtIdle(ms) {
         ms = Math.max(0, ms || 0);
         const sec = Math.floor(ms / 1000);
@@ -109,8 +113,7 @@
         const mode = sum.classic ? '经典' : '一般';
         const name = sum.name || '未命名';
         const img = avatarSrc(sum);
-        const hp = (sum.mhp || 0) ? (Math.floor(sum.hp || 0) + '/' + Math.floor(sum.mhp || 0)) : '-';
-        const mp = (sum.mmp || 0) ? (Math.floor(sum.mp || 0) + '/' + Math.floor(sum.mmp || 0)) : '-';
+        const ac = fmtAc(sum.ac);
         const stale = anchor.roleMatches ? '' : '<span class="afk-pill warn">新角色待记录</span>';
 
         return [
@@ -131,8 +134,7 @@
             '</div>',
             '<div class="afk-pill-row">',
             '<span class="afk-pill">金币 ' + fmtNum(sum.gold) + '</span>',
-            '<span class="afk-pill">HP ' + esc(hp) + '</span>',
-            '<span class="afk-pill">MP ' + esc(mp) + '</span>',
+            '<span class="afk-pill">防御 ' + esc(ac) + '</span>',
             '</div>',
             '</div>',
             '<div class="afk-slot-actions">',

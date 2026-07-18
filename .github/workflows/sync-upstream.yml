@@ -47,7 +47,7 @@ jobs:
           custom_css = '    <link rel="stylesheet" href="css/afk-app.css?v=20260718-afk-app">'
           custom_scripts = [
               '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
-              '    <script src="js/afk-dashboard.js?v=20260718-afk-app"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260718-afk-defense-1"></script>',
           ]
 
           for line in [custom_css, *custom_scripts]:
