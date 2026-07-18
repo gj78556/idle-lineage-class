@@ -51,9 +51,24 @@
     }
 
     function avatarSrc(sum) {
-        if (!sum || !sum.avatar) return '';
-        const file = String(sum.avatar).replace('黑暗妖精', '黑妖').replace('幻術士', '幻術師');
-        return 'assets/save/' + file + '.jpg';
+        if (!sum) return '';
+        const byClass = {
+            royal: '王子',
+            knight: '男騎士',
+            mage: '男法師',
+            elf: '男妖精',
+            dark: '男黑暗妖精',
+            illusion: '男幻術士',
+            dragon: '男龍騎士',
+            warrior: '男戰士'
+        };
+        const name = String(sum.avatar || byClass[sum.rawCls] || '').replace('黑妖', '黑暗妖精').replace('幻術師', '幻術士');
+        return name ? 'assets/character/' + name + '.png' : '';
+    }
+
+    function avatarFallbackSrc(sum) {
+        const cls = sum && (sum.cls || '').replace('黑妖', '黑暗妖精').replace('幻術師', '幻術士');
+        return cls ? 'assets/logo/' + cls + 'icon.png' : '';
     }
 
     function mapName(id) {
@@ -113,13 +128,14 @@
         const mode = sum.classic ? '经典' : '一般';
         const name = sum.name || '未命名';
         const img = avatarSrc(sum);
+        const fallbackImg = avatarFallbackSrc(sum);
         const ac = fmtAc(sum.ac);
         const stale = anchor.roleMatches ? '' : '<span class="afk-pill warn">新角色待记录</span>';
 
         return [
             '<article class="afk-slot-card">',
             '<div class="afk-slot-top">',
-            '<div class="afk-avatar">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="this.style.display=\'none\';">' : '') + '</div>',
+            '<div class="afk-avatar">' + (img ? '<img src="' + esc(img) + '" alt="" onerror="' + (fallbackImg ? 'this.onerror=null;this.src=\'' + esc(fallbackImg) + '\';' : 'this.style.display=\'none\';') + '">' : '') + '</div>',
             '<div class="min-w-0">',
             '<div class="afk-slot-name">存档 ' + slot + ' · ' + esc(name) + '</div>',
             '<div class="afk-slot-meta">' + esc(sum.cls) + ' Lv.' + esc(sum.lv) + ' · ' + mode + '</div>',

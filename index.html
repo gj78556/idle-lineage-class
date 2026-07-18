@@ -11,7 +11,7 @@
       (function () {
         if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=20260718-no-store-1', { scope: './' })
+          navigator.serviceWorker.register('sw.js?v=20260718-cn-fast-1', { scope: './' })
             .then(function (reg) { if (reg && reg.update) reg.update(); })
             .catch(function () {});
         });
@@ -583,6 +583,6 @@
     <script src="js/22-pets.js?v=v3.5.2-party-debuffs"></script>
     <script src="js/24-pandora-relic-market.js?v=v3.5.65-wanderer-spicy-80"></script>
     <script src="js/offline.js?v=20260718-stable-afk"></script>
-    <script src="js/afk-dashboard.js?v=20260718-afk-defense-1"></script>
+    <script src="js/afk-dashboard.js?v=20260718-afk-avatar-cache-1"></script>
 </body>
 </html>

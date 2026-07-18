@@ -50,7 +50,7 @@ jobs:
       (function () {
         if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('sw.js?v=20260718-no-store-1', { scope: './' })
+          navigator.serviceWorker.register('sw.js?v=20260718-cn-fast-1', { scope: './' })
             .then(function (reg) { if (reg && reg.update) reg.update(); })
             .catch(function () {});
         });
@@ -58,7 +58,7 @@ jobs:
     </script>'''
           custom_scripts = [
               '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
-              '    <script src="js/afk-dashboard.js?v=20260718-afk-defense-1"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260718-afk-avatar-cache-1"></script>',
           ]
 
           for line in [custom_css, *custom_scripts]:
