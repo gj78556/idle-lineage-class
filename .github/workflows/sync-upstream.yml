@@ -98,7 +98,7 @@ jobs:
 
           html = re.sub(
               r'js/00-data\\.js\\?v=[^"]+',
-              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-no-banner-1',
+              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-iconfix-1',
               html,
               count=1,
           )
@@ -115,6 +115,20 @@ jobs:
           )
           if "function _origEnforce() {\\n  return;\\n}" not in data:
               raise SystemExit("failed to disable origin banner")
+          data = re.sub(
+              r'("wpn_shaha_arrow": \{[^}\n]*?)img: "assets/icons/weapons/箭\.png",\s*',
+              r"\1",
+              data,
+              count=1,
+          )
+          data = re.sub(
+              r'("wpn_shaha_arrow": \{[^}\n]*?noSell: true,\s*)',
+              r'\1img: "assets/icons/weapons/箭.png", ',
+              data,
+              count=1,
+          )
+          if 'wpn_shaha_arrow": { n: "沙哈之箭"' in data and 'shahaArrow: true, noSell: true, img: "assets/icons/weapons/箭.png"' not in data:
+              raise SystemExit("failed to patch shaha arrow icon")
           data_path.write_text(data, encoding="utf-8")
           PY
 
