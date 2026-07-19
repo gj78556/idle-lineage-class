@@ -22,7 +22,7 @@ jobs:
           set -euo pipefail
           rm -rf /tmp/idle-lineage-upstream
           git clone --depth 1 https://github.com/shines871/idle-lineage-class.git /tmp/idle-lineage-upstream
-          rsync -a --delete \
+          rsync -ac --delete \
             --exclude ".git" \
             --exclude ".github" \
             --exclude ".codex-custom" \
@@ -96,39 +96,23 @@ jobs:
           else:
               raise SystemExit('index.html missing </body>')
 
-          html = re.sub(
-              r'js/00-data\\.js\\?v=[^"]+',
-              'js/00-data.js?v=v3.5.65-wanderer-spicy-80-iconfix-1',
-              html,
-              count=1,
-          )
-
           path.write_text(html, encoding="utf-8")
 
           data_path = Path("js/00-data.js")
           data = data_path.read_text(encoding="utf-8")
           data = re.sub(
               r"// 官方版指引橫幅[\s\S]*?function _origEnforce\(\) \{[\s\S]*?\n\}\n\ntry \{",
-              "// 頂部橫幅已停用，避免遮住遊戲畫面。\\nfunction _origEnforce() {\\n  return;\\n}\\n\\ntry {",
+              """// 頂部橫幅已停用，避免遮住遊戲畫面。
+function _origEnforce() {
+  return;
+}
+
+try {""",
               data,
               count=1,
           )
-          if "function _origEnforce() {\\n  return;\\n}" not in data:
+          if "function _origEnforce() {\n  return;\n}" not in data:
               raise SystemExit("failed to disable origin banner")
-          data = re.sub(
-              r'("wpn_shaha_arrow": \{[^}\n]*?)img: "assets/icons/weapons/箭\.png",\s*',
-              r"\1",
-              data,
-              count=1,
-          )
-          data = re.sub(
-              r'("wpn_shaha_arrow": \{[^}\n]*?noSell: true,\s*)',
-              r'\1img: "assets/icons/weapons/箭.png", ',
-              data,
-              count=1,
-          )
-          if 'wpn_shaha_arrow": { n: "沙哈之箭"' in data and 'shahaArrow: true, noSell: true, img: "assets/icons/weapons/箭.png"' not in data:
-              raise SystemExit("failed to patch shaha arrow icon")
           data_path.write_text(data, encoding="utf-8")
           PY
 
