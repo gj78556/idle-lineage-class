@@ -41,6 +41,15 @@
     const NAME_SURNAME = ['南宮', '上官', '司徒', '慕容', '東方', '北辰', '長孫', '令狐', '歐陽', '夏侯'];
     const NAME_GIVEN = ['無月', '長歌', '聽雪', '清風', '流雲', '暮雨', '星河', '青鋒', '白夜', '未央', '若水', '凌霜'];
     const NAME_CASUAL = ['小隊長', '老玩家', '別打我', '路過', '掛機中', '求組隊', '練功中', '只收不賣', '佛系玩家'];
+    const NAME_SHORT = NAME_PREFIX.concat(NAME_TITLE).filter((name, index, list) => name.length === 2 && list.indexOf(name) === index);
+    const NAME_WRAPPERS = [
+        ['Oo', 'oO'], ['oO', 'Oo'], ['O0', '0O'], ['Xx', 'xX'], ['xX', 'Xx'], ['Xxx', 'xxX'],
+        ['卍', '卍'], ['乂', '乂'], ['一', '一'], ['丨', '丨'], ['灬', '灬'], ['丶', '丶'],
+        ['メ', 'メ'], ['ミ', 'ミ'], ['彡', '彡'], ['艸', '艸'], ['ㄨ', 'ㄨ'], ['★', '★'],
+        ['☆', '☆'], ['◆', '◆'], ['◇', '◇'], ['煞氣a', 'a煞氣'], ['可愛a', 'a可愛'],
+        ['霸氣a', 'a霸氣'], ['最愛a', 'a最愛'], ['闇夜a', 'a闇夜'], ['神之', '之神'],
+        ['惡魔a', 'a惡魔'], ['天使a', 'a天使'], ['戀愛a', 'a戀愛']
+    ];
     const SILENCE_COMPLAINTS = [
         '吵死了', '安靜一點', '別再喊了', '不要一直廣播', '別洗了', '可以停一下嗎', '別再洗頻了', '安靜啦',
         '不要重複喊', '我已經看到了', '別一直刷訊息', '可以閉嘴了', '讓頻道安靜一下', '不要再洗版', '停一下好嗎', '夠了喔',
@@ -83,6 +92,147 @@
         '你的意見我放倉庫了', '收到，完全不想聽', '再吵我加價收給你看', '你管天管地管不到我喊價', '先贏一場再教我安靜', '你這發言很有 Lv.1 的美感', '別鬧，市場不是給你哭的', '笑到我忘記要收什麼',
         '你這句話傷害大概 1 點', '你是不是把勇氣喝到嘴上了', '來啊，我站著等你', '你喊破喉嚨也不會變強', '嘴砲有安定值嗎', '你這氣勢連卷軸都點不亮', '別演了，大家都看著呢', '先存夠傳送費再兇'
     ];
+    const OFFLINE_TAUNT_CHOICES = {
+        lowPrice: [
+            '出 {price} 金幣收 {item}，你是少打一個零嗎？',
+            '這種價格也敢喊，你當整個頻道都是新手？',
+            '{price} 金幣留著買紅水吧，別拿來侮辱 {item}。',
+            '你的出價比掉寶率還難看，先去市場繞一圈。',
+            '開這種破價還敢叫人密你，臉皮點幾的？',
+            '收不起 {item} 就直說，不用在這裡裝行情大師。',
+            '這價錢拿去買箭都嫌寒酸，別拿來喊 {item}。',
+            '{item} 被你喊到像清倉廢料，拜託尊重一下物品。',
+            '你這不是收購，是在公開示範什麼叫沒預算。',
+            '出 {price} 金幣還敢喊那麼大聲，勇氣藥水喝太多？',
+            '市場看到你這價格都想登出。',
+            '別侮辱 {item}，它再爛也不是這個價。',
+            '喊這種低價還裝老手，笑點比價格還低。',
+            '{price} 金幣收 {item}？你是不是把倉庫當慈善箱。',
+            '這價位連路過的新手都會搖頭。',
+            '省錢不是問題，問題是你省到沒尊嚴。'
+        ],
+        price: [
+            '{price} 金幣的行情是你夢裡查到的嗎？',
+            '有錢喊價不代表你懂價格，先做點功課吧。',
+            '你這價格很有自信，可惜看起來沒什麼常識。',
+            '拿金幣砸頻道很帥嗎？先確定真的有人想賣。',
+            '喊得像市場老大，結果價格一看就露餡。',
+            '價格開成這樣，你是收裝還是在收笑話？',
+            '你這價格像亂數骰出來的，還敢叫行情。',
+            '喊價前先醒醒，別把夢裡的市場搬出來。',
+            '{price} 金幣講得像很豪邁，實際看起來很外行。',
+            '這價格不是盤，就是想找盤。',
+            '你是不是把估價師點到負數了？',
+            '行情不是靠你嘴硬就會成立。',
+            '別用這種價格測大家智商。',
+            '你喊價的自信，比你的市場觀念還誇張。',
+            '價格開成這樣，我懷疑你連商店在哪都不知道。',
+            '先學會算錢，再來當收購大師。'
+        ],
+        item: [
+            '連 {item} 都要靠洗頻收，你平常到底在打什麼？',
+            '為了 {item} 喊成這樣，看來你真的很缺。',
+            '收個 {item} 也能這麼高調，你是怕沒人認識你？',
+            '{item} 還沒收到，存在感倒是先刷滿了。',
+            '你跟 {item} 哪一個比較難掉？我看是你的面子。',
+            '一直喊 {item}，不知道的還以為你在解新手任務。',
+            '你連 {item} 都收不到，還敢在這裡擺架子。',
+            '為了 {item} 叫成這樣，場面真的很難看。',
+            '{item} 還沒到手，你的名聲先掉光了。',
+            '一直喊 {item}，是怕大家不知道你打不到嗎？',
+            '你跟 {item} 的距離，大概比你跟強者還遠。',
+            '收個 {item} 搞得像攻城宣戰，有必要嗎？',
+            '{item} 不難，難的是忍受你一直喊。',
+            '看你收 {item} 收成這樣，我都替你裝備難過。',
+            '缺 {item} 就去打，別在這裡演悲情頻道主。',
+            '{item} 聽到你喊價大概自己躲回倉庫。'
+        ],
+        spam: [
+            '整個頻道都是你，收不到就安靜一點。',
+            '喊這麼久還收不到，問題可能不是頻道。',
+            '別再刷存在感了，大家早就看到你要收什麼。',
+            '{town}不是你家的廣播台，少洗幾次行不行？',
+            '收東西靠行情，不是靠把別人的訊息洗掉。',
+            '你再喊下去，大家記住的只會是你很吵。',
+            '{town} 的頻道快被你刷成個人頻道了。',
+            '你這廣播頻率比怪物重生還煩。',
+            '洗這麼久還沒人理，答案已經很明顯了。',
+            '大家不是沒看到，是懶得理你。',
+            '拜託把頻道還給正常人。',
+            '你再喊下去，NPC 都想把你封鎖。',
+            '收購不是靠音量，少刷一點。',
+            '你把 {town} 當自己血盟頻道喔？',
+            '刷到我都會背了，還是沒人賣你。',
+            '你的廣播存在感很高，價值感很低。'
+        ],
+        strength: [
+            '嘴那麼大聲，戰力有跟上嗎？',
+            '先把裝備穿好，再來裝市場老大。',
+            '你是來收裝，還是來證明自己很缺存在感？',
+            '有本事出安全區講，別只會躲著喊。',
+            '看你喊得這麼有力，我還以為你能單吃頭目。',
+            '你這氣勢很強，可惜看起來只有頻道吃得到傷害。',
+            '你這口氣很像會噴裝的人。',
+            '少裝大尾，出村三步就知道答案。',
+            '別只會嘴，武器拿穩再說。',
+            '你那氣勢拿去打怪，大概怪都覺得吵。',
+            '講得像王者，站姿像等救援。',
+            '你這程度還想壓場，先壓住自己的嘴。',
+            '別在頻道裝狠，傷害數字會說真話。',
+            '你看起來比較適合躲倉庫，不適合嗆人。',
+            '嘴巴點滿也不會加命中。',
+            '你如果真的很強，就不會需要一直刷存在感。'
+        ]
+    };
+    const OFFLINE_NPC_CHAT = {
+        fierce: {
+            open: ['叫三小？', '你又是哪位？', '嘴很秋喔，', '敢這樣講，'],
+            end: ['不爽就來城外。', '有種報座標。', '別只會躲安全區。', '先打贏我再繼續嘴。']
+        },
+        proud: {
+            open: ['笑死，', '就這？', '我還以為是哪位大人物，', '嘴完了嗎？'],
+            end: ['先照照鏡子再回來。', '你的意見我先丟倉庫。', '再練幾級才比較有說服力。', '別急著在頻道丟臉。']
+        },
+        trader: {
+            open: ['先學會看行情再開口，', '做生意不是靠你一張嘴，', '沒貨就別裝專家，', '市場看久一點再來，'],
+            end: ['有東西就拿來，沒有就旁邊站。', '成交不了也輪不到你教我。', '行情不是你喊了算。', '別拿嘴巴當貨交。']
+        },
+        cool: {
+            open: ['講完了嗎？', '嗯，然後呢？', '你很在意我喔，', '特地點我就為了這句？'],
+            end: ['要賣就密，不賣就算了。', '我繼續收，你慢慢氣。', '別讓自己看起來更急。', '省點力氣去打怪吧。']
+        }
+    };
+    const OFFLINE_NPC_REPLY_CORES = {
+        price: [
+            '我開 {price} 金幣，收不收輪不到你替別人決定。',
+            '價格看不懂就別裝行情專家。',
+            '嫌價格不合就別賣，市場又不是只有你。',
+            '至少我金幣拿得出來，你有貨嗎？',
+            '會嫌價的人很多，真的有 {item} 的沒幾個。'
+        ],
+        item: [
+            '至少我收得起 {item}，你身上有嗎？',
+            '打不到 {item} 才需要收，這道理很難懂？',
+            '我要收什麼關你什麼事，先顧好自己的背包。',
+            '{item} 還沒看到，倒是先看到你跑來刷存在感。',
+            '有貨就拿出來，沒貨別拿嘴巴湊數。'
+        ],
+        spam: [
+            '頻道又不是你租的，我喊我的，你可以不看。',
+            '我每三分鐘才喊一次，這樣你就破防了？',
+            '大家都沒說話，就你急著跳出來管。',
+            '收得到自然就不喊，還用你提醒？',
+            '嫌吵可以關頻道，別把自己當管理員。'
+        ],
+        strength: [
+            '你 Lv.{level} 的自信，是哪隻怪掉的？',
+            '{player}，先出安全區再說，別只讓鍵盤替你打。',
+            '戰力先報出來，不然我以為在跟新手說話。',
+            '嘴砲沒有命中加成，你喊再大聲也一樣。',
+            '等你能單吃頭目，再來評論別人的裝備。'
+        ]
+    };
+    const OFFLINE_NPC_REPEAT_OPENERS = ['同一套一直講，', '又是這句？', '你只會抓著這點喔？', '講第二次也不會比較有傷害，'];
 
     const RELIC_CATEGORIES = {
         weapon: { label: '武器遺物', short: '武器' },
@@ -94,6 +244,8 @@
     let _lastMapSignature = '';
     let _classFrameCache = Object.create(null);
     let _wanderingShoutMenu = null;
+    let _activeTauntChoices = null;
+    const _wandererChatMemory = new Map();
 
     function _esc(s) {
         if (typeof _pandoraEsc === 'function') return _pandoraEsc(s);
@@ -152,6 +304,8 @@
             w.dismissedAt = w.dismissed ? Math.max(0, Math.floor(Number(w.dismissedAt) || 0)) : 0;
             w.broadcastStopped = !!w.broadcastStopped || w.dismissed;
             w.quietAt = Math.max(0, Math.floor(Number(w.quietAt) || 0));
+            w.playerBlocked = !!w.playerBlocked;
+            w.playerBlockedAt = w.playerBlocked ? Math.max(0, Math.floor(Number(w.playerBlockedAt) || 0)) : 0;
             return true;
         });
         delete st.wanderer;
@@ -259,6 +413,50 @@
         return a <= evilLine;
     }
 
+    function _tauntChaseRate(alignmentValue) {
+        let alignment = _normalizeAlignmentValue(alignmentValue);
+        let evilLine = (typeof PVP_ALIGN_EVIL !== 'undefined') ? PVP_ALIGN_EVIL : -1000;
+        let justiceLine = (typeof PVP_ALIGN_JUSTICE !== 'undefined') ? PVP_ALIGN_JUSTICE : 1000;
+        if (alignment <= evilLine) return 1;
+        if (alignment >= justiceLine) return 0.2;
+        return 0.5;
+    }
+
+    function _logWandererBlocked(w) {
+        if (typeof logSys !== 'function') return;
+        logSys('<span class="text-slate-400">你已被對方封鎖</span>');
+    }
+
+    function _startWandererChase(w) {
+        if (!w || typeof player === 'undefined' || !player || !player.cls) return false;
+        if (!Array.isArray(player.trollPlayers)) player.trollPlayers = [];
+        let old = player.trollPlayers.find(t => t && t.n === w.name);
+        let chase = {
+            n: w.name,
+            avatar: w.avatar || '男戰士',
+            alignmentValue: _normalizeAlignmentValue(w.alignmentValue),
+            until: Date.now() + 2 * 60 * 60 * 1000
+        };
+        if (old && Number.isFinite(Number(old.levelOffset))) chase.levelOffset = old.levelOffset;
+        player.trollPlayers = player.trollPlayers.filter(t => t && t.n !== w.name);
+        player.trollPlayers.push(chase);
+        let quietResult = _stopWanderingBroadcast(w.id);
+        if (quietResult && !quietResult.gone) _lastBroadcastCycles[w.id] = 'quiet';
+        try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
+        return true;
+    }
+
+    function _blockPlayerForWanderer(wandererId) {
+        return _withStateLock(st => {
+            let w = _findWanderer(st, wandererId);
+            if (!_wandererPresent(w)) return { commit: false, gone: true };
+            if (w.playerBlocked) return { commit: false, already: true, name: w.name };
+            w.playerBlocked = true;
+            w.playerBlockedAt = Date.now();
+            return { name: w.name };
+        });
+    }
+
     function _makeAlignmentValue(st) {
         return _normalizeAlignmentValue(Math.floor(-32767 + _rand(st, 'wander-alignment') * 65535));
     }
@@ -267,6 +465,106 @@
         let a = _normalizeAlignmentValue(w && w.alignmentValue);
         let n = w && w.name ? w.name : '';
         return (typeof pvpNameHtml === 'function') ? pvpNameHtml(n, a, 'font-bold') : `<span class="font-bold">${_esc(n)}</span>`;
+    }
+
+    function _chatHash(text) {
+        let h = 2166136261;
+        text = String(text || '');
+        for (let i = 0; i < text.length; i++) {
+            h ^= text.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+
+    function _chatMemoryFor(w) {
+        let id = String(w && w.id || '');
+        let memory = _wandererChatMemory.get(id);
+        if (!memory) {
+            memory = { turns: 0, lastIntent: '', used: Object.create(null), touchedAt: Date.now() };
+            _wandererChatMemory.set(id, memory);
+        }
+        memory.touchedAt = Date.now();
+        if (_wandererChatMemory.size > 20) {
+            let oldestId = '', oldestAt = Infinity;
+            _wandererChatMemory.forEach((entry, entryId) => {
+                if (entryId !== id && entry.touchedAt < oldestAt) {
+                    oldestAt = entry.touchedAt;
+                    oldestId = entryId;
+                }
+            });
+            if (oldestId) _wandererChatMemory.delete(oldestId);
+        }
+        return memory;
+    }
+
+    function _chatPick(memory, key, list) {
+        if (!Array.isArray(list) || !list.length) return '';
+        let recent = memory.used[key] || [];
+        let available = list.filter(text => !recent.includes(text));
+        if (!available.length) available = list.slice();
+        let picked = available[Math.floor(Math.random() * available.length)] || available[0];
+        recent.push(picked);
+        memory.used[key] = recent.slice(-Math.min(4, Math.max(1, list.length - 1)));
+        return picked;
+    }
+
+    function _chatContext(w) {
+        let d = (typeof DB !== 'undefined' && DB.items) ? DB.items[w.itemId] : null;
+        let isGold = _wandererCurrency(w) === 'gold';
+        return {
+            item: _requirementText(w.itemId, w.en),
+            price: isGold ? _goldBuyerPrice(w).toLocaleString() : '龍之鑽石',
+            town: _townName(w.townId),
+            player: (typeof player !== 'undefined' && player && player.name) ? player.name : '你',
+            level: Math.max(1, Math.floor(Number(typeof player !== 'undefined' && player && player.lv) || 1)),
+            basePrice: Math.max(0, Math.floor(Number(d && d.p) || 0)),
+            isGold: isGold
+        };
+    }
+
+    function _chatFill(template, ctx) {
+        return String(template || '').replace(/\{(item|price|town|player|level)\}/g, (_, key) => String(ctx[key] == null ? '' : ctx[key]));
+    }
+
+    function _chatPersona(w) {
+        if (_isEvilAlignmentValue(w && w.alignmentValue)) return 'fierce';
+        let alignment = _normalizeAlignmentValue(w && w.alignmentValue);
+        let pool = alignment >= 1000 ? ['cool', 'trader'] : ['proud', 'trader', 'cool'];
+        return pool[_chatHash((w && w.id) + '|persona') % pool.length];
+    }
+
+    function _buildOfflineTauntChoices(w) {
+        let memory = _chatMemoryFor(w);
+        let ctx = _chatContext(w);
+        let pools = [];
+        if (ctx.isGold) {
+            let low = ctx.basePrice > 0 && _goldBuyerPrice(w) < ctx.basePrice;
+            pools.push({ intent: 'price', key: low ? 'lowPrice' : 'price' });
+        } else {
+            pools.push({ intent: 'item', key: 'item' });
+        }
+        pools.push({ intent: 'spam', key: 'spam' }, { intent: 'strength', key: 'strength' });
+        return pools.map(entry => ({
+            intent: entry.intent,
+            text: _chatFill(_chatPick(memory, 'choice-' + entry.key, OFFLINE_TAUNT_CHOICES[entry.key]), ctx)
+        }));
+    }
+
+    function _buildOfflineNpcReply(w, choice) {
+        let memory = _chatMemoryFor(w);
+        let ctx = _chatContext(w);
+        let personaKey = _chatPersona(w);
+        let persona = OFFLINE_NPC_CHAT[personaKey];
+        let repeated = memory.lastIntent === choice.intent;
+        let opener = repeated
+            ? _chatPick(memory, 'repeat-open', OFFLINE_NPC_REPEAT_OPENERS)
+            : _chatPick(memory, 'open-' + personaKey, persona.open);
+        let core = _chatPick(memory, 'reply-' + choice.intent, OFFLINE_NPC_REPLY_CORES[choice.intent] || OFFLINE_NPC_REPLY_CORES.item);
+        let ending = memory.turns > 0 ? _chatPick(memory, 'end-' + personaKey, persona.end) : '';
+        memory.turns += 1;
+        memory.lastIntent = choice.intent;
+        return _chatFill(opener + core + ending, ctx);
     }
 
     function _isEquipmentDef(d) {
@@ -343,14 +641,20 @@
         let made = '';
         for (let tries = 0; tries < 12; tries++) {
             let mode = _rand(st, 'name-mode');
-            if (mode < 0.40) {
-                made = _pick(st, NAME_PREFIX, 'name-prefix') + _pick(st, NAME_IMAGE, 'name-image') + _pick(st, NAME_TITLE, 'name-title');
-            } else if (mode < 0.65) {
-                made = _pick(st, NAME_SURNAME, 'name-surname') + _pick(st, NAME_GIVEN, 'name-given');
+            if (mode < 0.45) {
+                made = _pick(st, NAME_SHORT, 'name-short');
+            } else if (mode < 0.70) {
+                made = _pick(st, NAME_CASUAL, 'name-casual');
             } else if (mode < 0.85) {
                 made = _pick(st, NAME_PREFIX, 'name-prefix2') + _pick(st, NAME_GIVEN, 'name-given2');
+            } else if (mode < 0.95) {
+                made = _pick(st, NAME_PREFIX, 'name-prefix') + _pick(st, NAME_IMAGE, 'name-image') + _pick(st, NAME_TITLE, 'name-title');
             } else {
-                made = _pick(st, NAME_CASUAL, 'name-casual');
+                made = _pick(st, NAME_SURNAME, 'name-surname') + _pick(st, NAME_GIVEN, 'name-given');
+            }
+            if (_rand(st, 'name-wrapper-chance') < 0.4) {
+                let wrapper = _pick(st, NAME_WRAPPERS, 'name-wrapper');
+                made = wrapper[0] + made + wrapper[1];
             }
             if (!history.has(made)) break;
         }
@@ -448,7 +752,7 @@
         //    首次到場的喊話仍照舊進日誌，排隊中（第 3 位以後）也維持原本每 3 分鐘的廣播，才不會完全看不到。
         if (cycle > 0 && _pinnedWandererIds().has(w.id)) { _lastBroadcastCycles[w.id] = cycle; return; }
         _lastBroadcastCycles[w.id] = cycle;
-        // 名稱可點擊；選擇「吵死了」後只會停止這名玩家後續的廣播。
+        // 名稱可點擊；可傳送、嘲諷，選擇「吵死了」後只會停止這名玩家後續的廣播。
         logSys(_broadcastLineHTML(w));
     }
 
@@ -714,7 +1018,27 @@
             _wanderingShoutMenu.parentNode.removeChild(_wanderingShoutMenu);
         }
         _wanderingShoutMenu = null;
+        _activeTauntChoices = null;
         if (_shoutMenuDocHandler) { try { document.removeEventListener('click', _shoutMenuDocHandler); } catch (e) {} _shoutMenuDocHandler = null; }
+    }
+
+    function _mountWanderingShoutMenu(menu, ev) {
+        document.body.appendChild(menu);
+        let x = ev && Number.isFinite(ev.clientX) ? ev.clientX : Math.round(window.innerWidth / 2);
+        let y = ev && Number.isFinite(ev.clientY) ? ev.clientY : Math.round(window.innerHeight / 2);
+        let rect = menu.getBoundingClientRect();
+        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
+        menu.style.top = Math.max(8, Math.min(y + 8, window.innerHeight - rect.height - 8)) + 'px';
+        _wanderingShoutMenu = menu;
+
+        // 點在選單 padding 不消耗監聽器；只有點到選單外才關閉。
+        setTimeout(() => {
+            if (_wanderingShoutMenu !== menu) return;
+            _shoutMenuDocHandler = function (e) {
+                if (!_wanderingShoutMenu || !_wanderingShoutMenu.contains(e.target)) _closeWanderingShoutMenu();
+            };
+            document.addEventListener('click', _shoutMenuDocHandler);
+        }, 0);
     }
 
     function openWanderingShoutMenu(wandererId, ev) {
@@ -739,26 +1063,89 @@
         menu.id = 'wandering-shout-menu';
         menu.className = 'wandering-shout-menu';
         menu.innerHTML =
+            `<button type="button" class="wandering-taunt-entry" onclick="openWanderingTauntMenu('${_esc(w.id)}',event)">嘲諷</button>` +
             (w.broadcastStopped ? '' : `<button type="button" onclick="silenceWanderingBuyer('${_esc(w.id)}')">吵死了</button>`) +   // 已靜音者不再顯示「吵死了」
             `<button type="button" onclick="hurryToWanderingBuyer('${_esc(w.id)}')">馬上到</button>`;
-        document.body.appendChild(menu);
+        _mountWanderingShoutMenu(menu, ev);
+    }
 
-        let x = ev && Number.isFinite(ev.clientX) ? ev.clientX : Math.round(window.innerWidth / 2);
-        let y = ev && Number.isFinite(ev.clientY) ? ev.clientY : Math.round(window.innerHeight / 2);
-        let rect = menu.getBoundingClientRect();
-        menu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 8)) + 'px';
-        menu.style.top = Math.max(8, Math.min(y + 8, window.innerHeight - rect.height - 8)) + 'px';
-        _wanderingShoutMenu = menu;
+    function openWanderingTauntMenu(wandererId, ev) {
+        if (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+        }
+        _closeWanderingShoutMenu();
+        let st = _readState();
+        let w = _findWanderer(st, wandererId);
+        if (!_wandererPresent(w)) {
+            if (typeof logSys === 'function') logSys('<span class="text-slate-400">這名玩家已經離開。</span>');
+            renderWanderBroadcastPins(st);
+            return;
+        }
+        if (w.playerBlocked) {
+            _logWandererBlocked(w);
+            return;
+        }
+        let choices = _buildOfflineTauntChoices(w);
+        _activeTauntChoices = { wandererId: w.id, choices: choices, createdAt: Date.now() };
+        let menu = document.createElement('div');
+        menu.id = 'wandering-shout-menu';
+        menu.className = 'wandering-shout-menu wandering-taunt-menu';
+        menu.innerHTML =
+            `<div class="wandering-taunt-heading">選一句回 ${_wandererNameHtml(w)}</div>` +
+            choices.map((choice, index) =>
+                `<button type="button" onclick="tauntWanderingBuyer('${_esc(w.id)}',${index})">${_esc(choice.text)}</button>`
+            ).join('');
+        _mountWanderingShoutMenu(menu, ev);
+    }
 
-        // ⚠️ 不可用 { once: true }：點在選單自身的 padding 死區時不關閉，但監聽器已被消耗且無人重掛
-        //    → 之後點畫面任何地方都關不掉（叫賣者到期後名字鈕消失，孤兒選單就永遠蓋在畫面上）。
-        //    改為常駐具名 handler，由 _closeWanderingShoutMenu 統一解除。
-        setTimeout(() => {
-            _shoutMenuDocHandler = function (e) {
-                if (!_wanderingShoutMenu || !_wanderingShoutMenu.contains(e.target)) _closeWanderingShoutMenu();
-            };
-            document.addEventListener('click', _shoutMenuDocHandler);
-        }, 0);
+    function tauntWanderingBuyer(wandererId, choiceIndex) {
+        let active = _activeTauntChoices;
+        let choice = active && active.wandererId === wandererId && Date.now() - active.createdAt < 60000
+            ? active.choices[Math.max(0, Math.floor(Number(choiceIndex) || 0))]
+            : null;
+        let st = _readState();
+        let w = _findWanderer(st, wandererId);
+        _closeWanderingShoutMenu();
+        if (!_wandererPresent(w)) {
+            if (typeof logSys === 'function') logSys('<span class="text-slate-400">這名玩家已經離開。</span>');
+            renderWanderBroadcastPins(st);
+            return;
+        }
+        if (w.playerBlocked) {
+            _logWandererBlocked(w);
+            return;
+        }
+        if (!choice) {
+            if (typeof logSys === 'function') logSys('<span class="text-slate-400">嘲諷選項已失效，請重新點選這名玩家。</span>');
+            return;
+        }
+        let reply = _buildOfflineNpcReply(w, choice);
+        if (typeof logSys === 'function') {
+            logSys(
+                `<span class="wander-chat-out"><span class="wander-chat-arrow">-&gt;</span> ` +
+                `<span class="wander-chat-target">[${_wandererNameHtml(w)}]</span> ${_esc(choice.text)}</span>`
+            );
+            logSys(
+                `<span class="wander-chat-in"><span class="wander-chat-speaker">[${_wandererNameHtml(w)}]</span> ` +
+                `${_esc(reply)}</span>`
+            );
+        }
+        if (Math.random() < _tauntChaseRate(w.alignmentValue)) {
+            if (_startWandererChase(w) && typeof logSys === 'function') {
+                logSys(`<span class="text-rose-400 font-bold">[${_wandererNameHtml(w)}] 惡狠狠地記住了你……</span>`);
+            }
+            return;
+        }
+        if (Math.random() < 0.2) {
+            let blockResult = _blockPlayerForWanderer(w.id);
+            if (blockResult.ok || blockResult.already) {
+                w.playerBlocked = true;
+                _logWandererBlocked(w);
+            } else if (!blockResult.gone && typeof logSys === 'function') {
+                logSys(`<span class="text-slate-400">${_esc(blockResult.error || '共用資料暫時忙碌，封鎖狀態未能儲存。')}</span>`);
+            }
+        }
     }
 
     function _stopWanderingBroadcast(wandererId) {
@@ -782,6 +1169,11 @@
         let w = _findWanderer(st, wandererId);
         if (!_wandererPresent(w)) {
             _closeWanderingShoutMenu();
+            return;
+        }
+        if (w.playerBlocked) {
+            _closeWanderingShoutMenu();
+            _logWandererBlocked(w);
             return;
         }
         let forceSpicy = _isEvilAlignmentValue(w.alignmentValue);
@@ -811,12 +1203,8 @@
             );
         }
         // 😤 白目玩家系統：NPC 嗆聲回覆→正式版 20% 記仇；若叫賣者是紅名，玩家選「吵死了」必定反嗆並追殺。
-        if (_reply.spicy && (forceSpicy || TEST_BUILD || Math.random() < 0.2) && typeof player !== "undefined" && player && player.cls) {   // 🧪 TEST版：回嗆必定記仇（正式版 20%；紅名 100%）
-            if (!player.trollPlayers) player.trollPlayers = [];
-            player.trollPlayers = player.trollPlayers.filter(t => t && t.n !== w.name);
-            player.trollPlayers.push({ n: w.name, avatar: w.avatar || "男戰士", alignmentValue: _normalizeAlignmentValue(w.alignmentValue), until: Date.now() + 2 * 60 * 60 * 1000 });
+        if (_reply.spicy && (forceSpicy || TEST_BUILD || Math.random() < 0.2) && _startWandererChase(w)) {   // 🧪 TEST版：回嗆必定記仇（正式版 20%；紅名 100%）
             if (typeof logSys === "function") logSys(`<span class="text-rose-400 font-bold">[${_wandererNameHtml(w)}] 惡狠狠地記住了你……</span>`);
-            try { if (typeof saveGame === "function") saveGame(); } catch (e) {}
         }
     }
 
@@ -1436,6 +1824,8 @@
     window.wanderingBuyerSpriteData = wanderingBuyerSpriteData;
     window.openWanderingBuyerDialog = openWanderingBuyerDialog;
     window.openWanderingShoutMenu = openWanderingShoutMenu;
+    window.openWanderingTauntMenu = openWanderingTauntMenu;
+    window.tauntWanderingBuyer = tauntWanderingBuyer;
     window.silenceWanderingBuyer = silenceWanderingBuyer;
     window.hurryToWanderingBuyer = hurryToWanderingBuyer;
     window.renderWanderingBuyerDialog = renderWanderingBuyerDialog;
