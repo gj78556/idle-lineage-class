@@ -3,6 +3,7 @@
     'use strict';
 
     const SLOT_COUNT = 8;
+    const OFFICIAL_OFFLINE_CAP_HOURS = 12;
     let refreshTimer = null;
 
     function esc(s) {
@@ -73,7 +74,6 @@
 
     function mapName(id) {
         if (!id) return '';
-        if (window.__afk && typeof window.__afk.mapName === 'function') return window.__afk.mapName(id);
         try {
             if (typeof mapEntryOf === 'function') {
                 const ent = mapEntryOf(id);
@@ -83,14 +83,20 @@
         return id;
     }
 
-    function slotAnchor(slot, save) {
-        const anchor = (window.__afk && typeof window.__afk.readSlot === 'function') ? window.__afk.readSlot(slot) : null;
-        let map = anchor && anchor.map ? anchor.map : '';
+    function slotAnchor(save) {
+        const hunt = save && save.p && save.p.offlineHunt && typeof save.p.offlineHunt === 'object' ? save.p.offlineHunt : null;
+        const profile = hunt && hunt.profile && typeof hunt.profile === 'object' ? hunt.profile : null;
+        let map = hunt && hunt.map ? hunt.map : '';
+        if (!map && profile && profile.map) map = profile.map;
         if (!map && save && save.ms) map = save.ms.current || '';
+        const mapText = (hunt && hunt.mapName) || (profile && profile.mapName) || mapName(map) || '';
+        const killsPerMin = profile ? Number(profile.killsPerMin || 0) : 0;
         return {
             map,
-            ts: anchor && anchor.ts ? anchor.ts : 0,
-            roleMatches: !anchor || anchor.roleMatches !== false
+            mapText,
+            ts: hunt && hunt.awaySince ? Number(hunt.awaySince) : 0,
+            eligible: !!(hunt && hunt.eligible === true),
+            profileReady: killsPerMin > 0
         };
     }
 
@@ -117,20 +123,21 @@
             ].join('');
         }
 
-        const anchor = slotAnchor(slot, save);
+        const anchor = slotAnchor(save);
         const idleMs = anchor.ts ? Date.now() - anchor.ts : 0;
-        const capHours = (window.__afk && window.__afk.capHours) || 24;
+        const capHours = OFFICIAL_OFFLINE_CAP_HOURS;
         const map = anchor.map || (save.ms && save.ms.current) || '';
-        const mapText = mapName(map) || '未记录';
-        const idleText = anchor.ts ? fmtIdle(idleMs) : '等待首次记录';
-        const pending = anchor.ts && !isSafeMap(map) && idleMs >= 60000;
+        const mapText = anchor.mapText || mapName(map) || '未记录';
+        const idleText = anchor.ts ? fmtIdle(idleMs) : (anchor.profileReady ? '等待离线记录' : '需先实战记录');
+        const pending = anchor.eligible && anchor.ts && !isSafeMap(map) && idleMs >= 60000;
         const capped = idleMs >= capHours * 3600000;
         const mode = sum.classic ? '经典' : '一般';
         const name = sum.name || '未命名';
         const img = avatarSrc(sum);
         const fallbackImg = avatarFallbackSrc(sum);
         const ac = fmtAc(sum.ac);
-        const stale = anchor.roleMatches ? '' : '<span class="afk-pill warn">新角色待记录</span>';
+        const offlineHint = anchor.profileReady ? '' : '<span class="afk-pill warn">需先实战记录</span>';
+        const offlineDisabled = anchor.profileReady && !anchor.eligible && !isSafeMap(map) ? '<span class="afk-pill warn">官方挂机未启用</span>' : '';
 
         return [
             '<article class="afk-slot-card">',
@@ -146,7 +153,8 @@
             '<span class="afk-pill">地点：' + esc(mapText) + '</span>',
             '<span class="afk-pill ' + (pending ? 'good' : '') + '">挂机：' + esc(idleText) + '</span>',
             (capped ? '<span class="afk-pill warn">收益上限 ' + capHours + 'h</span>' : ''),
-            stale,
+            offlineHint,
+            offlineDisabled,
             '</div>',
             '<div class="afk-pill-row">',
             '<span class="afk-pill">金币 ' + fmtNum(sum.gold) + '</span>',
@@ -174,7 +182,7 @@
             '<header class="afk-dash-head">',
             '<div class="afk-dash-title">',
             '<h2>八角色总览</h2>',
-            '<p>一个页面管理全部角色。进入角色时会结算离线挂机收益，最高 ' + ((window.__afk && window.__afk.capHours) || 24) + ' 小时。</p>',
+            '<p>一个页面管理全部角色。进入角色时由原版离线收益系统结算，最高 ' + OFFICIAL_OFFLINE_CAP_HOURS + ' 小时。</p>',
             '</div>',
             '<div class="afk-dash-actions">',
             '<button class="afk-dash-btn" onclick="afkDashboardEnterFirst()" ' + (filled ? '' : 'disabled') + '>继续游戏</button>',
@@ -184,8 +192,8 @@
             '</header>',
             '<section class="afk-slot-grid">' + cards.join('') + '</section>',
             '<footer class="afk-dashboard-foot">',
-            '<span>已创建 ' + filled + ' / 8 个角色。未进入的角色会以离线时间累计，打开时一次结算。</span>',
-            '<span>提示：停在安全区不会产生战斗收益。</span>',
+            '<span>已创建 ' + filled + ' / 8 个角色。原版挂机按最近实战效率折算，不再补跑完整战斗 tick。</span>',
+            '<span>提示：安全区、Boss、PVP 与活动特殊掉落不计入离线狩猎收益。</span>',
             '</footer>'
         ].join('');
     }
@@ -309,7 +317,7 @@
 
     window.addEventListener('storage', function (ev) {
         if (!ev || !ev.key) return;
-        if (ev.key.indexOf('lineage_idle_save_') === 0 || ev.key.indexOf('afk_') === 0) renderDashboard();
+        if (ev.key.indexOf('lineage_idle_save_') === 0 || ev.key.indexOf('lineage_idle_offline_v1_') === 0) renderDashboard();
     });
     window.addEventListener('beforeunload', function () {
         if (refreshTimer) clearInterval(refreshTimer);

@@ -32,7 +32,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p js css
-          cp .codex-custom/js/offline.js js/offline.js
           cp .codex-custom/js/afk-dashboard.js js/afk-dashboard.js
           cp .codex-custom/css/afk-app.css css/afk-app.css
           cp .codex-custom/sw.js sw.js
@@ -45,7 +44,7 @@ jobs:
           path = Path("index.html")
           html = path.read_text(encoding="utf-8")
 
-          custom_css = '    <link rel="stylesheet" href="css/afk-app.css?v=20260718-afk-app">'
+          custom_css = '    <link rel="stylesheet" href="css/afk-app.css?v=20260720-dashboard-official-offline">'
           cache_script = '''    <script>
       (function () {
         if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
@@ -57,11 +56,17 @@ jobs:
       })();
     </script>'''
           custom_scripts = [
-              '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
-              '    <script src="js/afk-dashboard.js?v=20260718-afk-avatar-cache-1"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260720-official-offline"></script>',
           ]
 
-          for line in [custom_css, *custom_scripts]:
+          old_custom_lines = [
+              '    <link rel="stylesheet" href="css/afk-app.css?v=20260718-afk-app">',
+              '    <script src="js/offline.js?v=20260718-stable-afk"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260718-afk-avatar-cache-1"></script>',
+              custom_css,
+              *custom_scripts,
+          ]
+          for line in old_custom_lines:
               html = html.replace(line + "\n", "").replace(line, "")
           html = re.sub(
               r"    <script>\n\s*\(function \(\) \{\n\s*if \(!\('serviceWorker' in navigator\)[\s\S]*?sw\.js\?v=[^']+[\s\S]*?</script>\n",
@@ -119,7 +124,8 @@ try {""",
       - name: Validate patched scripts
         run: |
           set -euo pipefail
-          node --check js/offline.js
+          test -f js/27-offline-rewards.js
+          ! test -f js/offline.js
           node --check js/afk-dashboard.js
 
       - name: Commit synchronized update

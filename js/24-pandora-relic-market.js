@@ -9,7 +9,8 @@
     const STORE_VERSION = 3;
     const CHECK_MS = 10 * 60 * 1000;
     const WANDERER_LIFE_MS = 2 * 60 * 60 * 1000;
-    const BROADCAST_MS = 3 * 60 * 1000;
+    const BROADCAST_MS = 5 * 60 * 1000;
+    const GOLD_BROADCAST_OFFSET_MS = 1 * 60 * 1000;   // 龍鑽先喊；金幣延後 1 分鐘，兩者仍各自每 5 分鐘廣播
     const BROADCAST_PIN_MAX = 2;   // 📌 v3.5.77 叫賣訊息常駐在「系統與物品日誌」頂端的最大條數（超出者排隊，前面的人被互動/離場後自動遞補）
     const BOARD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
     const RELIC_SEARCH_COST = 100;
@@ -223,6 +224,10 @@
     };
 
     let _lastBroadcastCycles = Object.create(null);
+    let _wanderBroadcastQueue = [];
+    let _wanderBroadcastQueuedIds = new Set();
+    let _wanderBroadcastTimer = null;
+    let _wanderBroadcastLastAt = 0;
     let _lastMapSignature = '';
     let _classFrameCache = Object.create(null);
     let _wanderingShoutMenu = null;
@@ -413,10 +418,13 @@
         if (!w || typeof player === 'undefined' || !player || !player.cls) return false;
         if (!Array.isArray(player.trollPlayers)) player.trollPlayers = [];
         let old = player.trollPlayers.find(t => t && t.n === w.name);
+        let alignmentValue = (typeof pvpLockAlignment === 'function')
+            ? pvpLockAlignment(w.name, w.alignmentValue, old && old.clanId)
+            : _normalizeAlignmentValue(w.alignmentValue);
         let chase = {
             n: w.name,
             avatar: w.avatar || '男戰士',
-            alignmentValue: _normalizeAlignmentValue(w.alignmentValue),
+            alignmentValue: alignmentValue,
             until: Date.now() + 2 * 60 * 60 * 1000
         };
         if (old && Number.isFinite(Number(old.levelOffset))) chase.levelOffset = old.levelOffset;
@@ -426,6 +434,22 @@
         if (quietResult && !quietResult.gone) _lastBroadcastCycles[w.id] = 'quiet';
         try { if (typeof saveGame === 'function') saveGame(); } catch (e) {}
         return true;
+    }
+
+    function pandoraUpdateWandererAlignment(name, alignmentValue) {
+        name = String(name || '').slice(0, 24);
+        if (!name) return false;
+        let value = _normalizeAlignmentValue(alignmentValue);
+        let result = _withStateLock(st => {
+            let changed = false;
+            (st.wanderers || []).forEach(w => {
+                if (!w || String(w.name || '').slice(0, 24) !== name || w.alignmentValue === value) return;
+                w.alignmentValue = value;
+                changed = true;
+            });
+            return changed ? { alignmentValue:value } : { commit:false, unchanged:true };
+        });
+        return !!(result && result.ok);
     }
 
     function _blockPlayerForWanderer(wandererId) {
@@ -441,6 +465,40 @@
 
     function _makeAlignmentValue(st) {
         return _normalizeAlignmentValue(Math.floor(-32767 + _rand(st, 'wander-alignment') * 65535));
+    }
+
+    // 🛡️ v3.6.80 叫賣收購 NPC 也接血盟世界（比照 js/26 世界頻道）：50% 隨機入 20 個 NPC 血盟之一，無盟者不顯示。
+    //   ⚠️ 採「懶指派」而非建立時寫入：血盟成員資格是**以名字為 key** 存在血盟共用桶（world.memberships），
+    //      第一次查會擲骰並寫入、之後同名一律回傳同一個盟 → 不必動 wanderer 存檔結構，既有的叫賣 NPC 也一起涵蓋。
+    //   ⚠️ 必須傳 noLeader:true：npcClanAssignOpponent 有 8% 機率把對象換成盟主「連名字一起換」，
+    //      而叫賣 NPC 的名字已寫進交易紀錄與已發出的廣播，改名會前後對不上。
+    //   ⚠️ _readState() 每次都回傳新物件 → 不能把結果快取在 w 上，改用名字為鍵的模組層快取（省下每次重繪的共用桶鎖）。
+    let _wandererClanCache = Object.create(null);
+    function _wandererClanName(w) {
+        let n = w && w.name ? String(w.name) : '';
+        if (!n) return '';
+        if (Object.prototype.hasOwnProperty.call(_wandererClanCache, n)) return _wandererClanCache[n];
+        let clan = '';
+        if (typeof npcClanAssignOpponent === 'function' && typeof player !== 'undefined' && player && player.cls) {
+            try {
+                let res = npcClanAssignOpponent({
+                    n: n,
+                    avatar: w.avatar || '男戰士',
+                    alignmentValue: _normalizeAlignmentValue(w.alignmentValue),
+                    levelOffset: 0,
+                    pvpRandom: true
+                }, { noLeader: true });
+                if (res && res.n === n) clan = res.clanName || '';   // 名字被改掉＝非預期，寧可不顯示也不要張冠李戴
+            } catch (e) {}
+        } else {
+            return '';   // 尚未載入角色（血盟世界還沒建立）→ 不快取，等進遊戲後再查
+        }
+        _wandererClanCache[n] = clan;
+        return clan;
+    }
+    function _wandererClanRowHtml(w) {
+        let clan = _wandererClanName(w);
+        return clan ? `<div class="wc-menu-clan">［${_esc(clan)}］</div>` : '';   // 無盟＝整條不輸出
     }
 
     function _wandererNameHtml(w) {
@@ -707,22 +765,67 @@
         return _findWandererForTown(st, townId);
     }
 
+    function _wanderBroadcastGapMs() {
+        return 10000 + Math.floor(Math.random() * 10001);
+    }
+
+    function _queuedLiveWanderer(wandererId) {
+        if (typeof player === 'undefined' || !player || typeof logWorld !== 'function') return null;
+        if (typeof state !== 'undefined' && state && state.ff) return null;
+        let live = _findWanderer(_readState(), wandererId);
+        return _wandererPresent(live) && !live.broadcastStopped ? live : null;
+    }
+
+    function _runWanderBroadcastQueue() {
+        _wanderBroadcastTimer = null;
+        let live = null;
+        while (_wanderBroadcastQueue.length && !live) {
+            let wandererId = _wanderBroadcastQueue.shift();
+            _wanderBroadcastQueuedIds.delete(wandererId);
+            live = _queuedLiveWanderer(wandererId);
+        }
+        if (live) {
+            logWorld(_broadcastLineHTML(live));
+            _wanderBroadcastLastAt = Date.now();
+        }
+        if (!_wanderBroadcastQueue.length) return;
+        _wanderBroadcastTimer = setTimeout(_runWanderBroadcastQueue, _wanderBroadcastGapMs());
+    }
+
+    function _queueWanderBroadcast(w) {
+        let wandererId = String(w && w.id || '');
+        if (!wandererId || _wanderBroadcastQueuedIds.has(wandererId)) return;
+        _wanderBroadcastQueuedIds.add(wandererId);
+        _wanderBroadcastQueue.push(wandererId);
+        if (_wanderBroadcastTimer) return;
+
+        let sinceLast = Date.now() - _wanderBroadcastLastAt;
+        if (!_wanderBroadcastLastAt || sinceLast >= 10000) {
+            _runWanderBroadcastQueue();
+            return;
+        }
+        _wanderBroadcastTimer = setTimeout(_runWanderBroadcastQueue, _wanderBroadcastGapMs());
+    }
+
     function _announceWanderer(w) {
         // ⚠️ 到期守衛放在這裡＝單一真相：tick 路徑（_normalizeState 已濾）與 storage 多開同步路徑共用。
-        //    WANDERER_LIFE_MS(2h) 剛好是 BROADCAST_MS(3min) 的整數倍，cycle 邊界正好落在到期瞬間，
+        //    WANDERER_LIFE_MS(2h) 剛好是 BROADCAST_MS(5min) 的整數倍，cycle 邊界正好落在到期瞬間，
         //    去重必然放行 → 另一分頁寫入時會替「已到期但本頁還沒 tick 清掉」的叫賣者重播喊話。
         if (!_wandererPresent(w) || w.broadcastStopped) return;
         if (typeof player === 'undefined' || !player || typeof logSys !== 'function') return;
         if (typeof state !== 'undefined' && state && state.ff) return;
         let spawnedAt = Math.max(0, Number(w.spawnedAt) || Date.now());
-        let cycle = Math.max(0, Math.floor((Date.now() - spawnedAt) / BROADCAST_MS));
+        let offset = _wandererCurrency(w) === 'gold' ? GOLD_BROADCAST_OFFSET_MS : 0;
+        let elapsed = Date.now() - spawnedAt - offset;
+        if (elapsed < 0) return;
+        let cycle = Math.floor(elapsed / BROADCAST_MS);
         if (_lastBroadcastCycles[w.id] === cycle) return;
         // 📌 v3.5.77 已釘在日誌頂端者不再重複廣播（訊息本來就一直看得到，重播只會洗版）；
-        //    首次到場的喊話仍照舊進日誌，排隊中（第 3 位以後）也維持原本每 3 分鐘的廣播，才不會完全看不到。
+        //    首次到場的喊話仍照舊進日誌，排隊中（第 3 位以後）也維持每 5 分鐘的廣播，才不會完全看不到。
         if (cycle > 0 && _pinnedWandererIds().has(w.id)) { _lastBroadcastCycles[w.id] = cycle; return; }
         _lastBroadcastCycles[w.id] = cycle;
         // 名稱可點擊；可傳送、嘲諷，選擇「吵死了」後只會停止這名玩家後續的廣播。
-        logWorld(_broadcastLineHTML(w));
+        _queueWanderBroadcast(w);
     }
 
     // ===== 📌 v3.5.77 叫賣訊息釘選列（用戶指定）=====
@@ -1032,6 +1135,7 @@
         menu.id = 'wandering-shout-menu';
         menu.className = 'wandering-shout-menu';
         menu.innerHTML =
+            _wandererClanRowHtml(w) +   // 🛡️ v3.6.80 點名字時一併顯示血盟（無盟不出現這條）
             `<button type="button" class="wandering-taunt-entry" onclick="openWanderingTauntMenu('${_esc(w.id)}',event)">嘲諷</button>` +
             (w.broadcastStopped ? '' : `<button type="button" onclick="silenceWanderingBuyer('${_esc(w.id)}')">吵死了</button>`) +   // 已靜音者不再顯示「吵死了」
             `<button type="button" onclick="hurryToWanderingBuyer('${_esc(w.id)}')">馬上到</button>`;
@@ -1286,7 +1390,7 @@
                     <div class="wandering-buyer-avatar">${_esc(w.avatar || '')}</div>
                     <div>
                         <div class="wandering-buyer-line">${_wandererNameHtml(w)}：${buyerVerb} <b>${_esc(_requirementText(w.itemId, w.en))}</b>${buyerAmount}</div>
-                        <div class="wandering-buyer-meta">位於 ${_esc(_townName(w.townId))}・剩餘 ${_remainingText(w.expiresAt - Date.now())}</div>
+                        <div class="wandering-buyer-meta">位於 ${_esc(_townName(w.townId))}・剩餘 ${_remainingText(w.expiresAt - Date.now())}${_wandererClanName(w) ? '・血盟 ' + _esc(_wandererClanName(w)) : ''}</div>
                     </div>
                 </div>
                 <div class="wandering-buyer-offer">
@@ -1800,6 +1904,7 @@
     }
 
     window.wanderingBuyerSystemTick = wanderingBuyerSystemTick;
+    window.pandoraUpdateWandererAlignment = pandoraUpdateWandererAlignment;
     window.renderWanderBroadcastPins = renderWanderBroadcastPins;
     window.getWanderingBuyersForTown = getWanderingBuyersForTown;
     window.getWanderingBuyerForTown = getWanderingBuyerForTown;
