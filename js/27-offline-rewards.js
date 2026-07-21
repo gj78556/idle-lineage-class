@@ -1,6 +1,6 @@
 // ===== 真正離線收益（獨立於戰鬥 tick，不補幀、不模擬戰鬥）=====
-// 公式：同地圖最近實戰每分鐘產出 × 12 小時 × 70%。
-// 真實離線滿 1 分鐘後固定按 12 小時結算；依實戰怪物組成抽取一般掉落與卡片。
+// 公式：同地圖最近實戰每分鐘產出 × 48 小時 × 70%。
+// 真實離線滿 1 分鐘後固定按 48 小時結算；依實戰怪物組成抽取一般掉落與卡片。
 // 頭目、PVP、任務專用品與活動事件不做離線抽取，避免事件重複觸發。
 // 🔀 混合制：「真正關閉網頁後重開」才走離線收益；切分頁、縮小與 bfcache 還原都由 js/01＋js/03 全額補跑。
 //    若玩家在背景中直接關頁，關頁前的背景時間會另存為補跑債，離線收益只從真正關頁時刻開始，避免兩軌混算。
@@ -9,7 +9,7 @@
 
     const OFFLINE_VERSION = 3;
     const OFFLINE_MIN_MS = 1 * 60 * 1000;
-    const OFFLINE_MAX_MS = 12 * 60 * 60 * 1000;
+    const OFFLINE_MAX_MS = 48 * 60 * 60 * 1000;
     const OFFLINE_EFFICIENCY = 0.70;
     const OFFLINE_SAMPLE_MIN_MS = 15 * 1000;
     const OFFLINE_SAMPLE_MIN_KILLS = 3;
@@ -760,7 +760,7 @@
                 '<div style="font-size:22px;font-weight:700;color:#fde68a;border-bottom:1px solid #4b5563;padding-bottom:10px;margin-bottom:14px;">離線收益</div>' +
                 '<div style="color:#cbd5e1;line-height:1.7;margin-bottom:12px;">' +
                     '<div>狩獵區：<span style="color:#93c5fd;">' + _offlineEsc(result.mapName) + '</span></div>' +
-                    '<div>離線時間：' + _offlineFormatDuration(result.elapsedMs) + (result.capped ? '（已達 12 小時上限）' : '') + '</div>' +
+                    '<div>離線時間：' + _offlineFormatDuration(result.elapsedMs) + (result.capped ? '（已達 48 小時上限）' : '') + '</div>' +
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:1fr auto;gap:8px 14px;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:12px;">' +
                     '<span>獲得經驗</span><b style="color:#86efac;">' + result.exp.toLocaleString() + '</b>' +
@@ -781,7 +781,7 @@
     function _offlineRewardAmount(ratePerMin, elapsedMs) {
         let value = Math.max(0, Number(ratePerMin) || 0) * Math.max(0, Number(elapsedMs) || 0) /
             60000 * OFFLINE_EFFICIENCY;
-        // 只消除 12 小時 × 70% 這類二進位浮點尾差，不改變一般小數的向下取整規則。
+        // 只消除 48 小時 × 70% 這類二進位浮點尾差，不改變一般小數的向下取整規則。
         return Math.max(0, Math.floor(value + 1e-7));
     }
 
@@ -810,7 +810,7 @@
             if (from > now) from = now;
             let rawElapsed = Math.max(0, now - from);
             // 自定义加速：保留 1 分钟真实离线门槛与 claim 防重复机制，
-            // 一旦满足挂机条件，经验、金币、击杀和掉落统一按 12 小时结算。
+            // 一旦满足挂机条件，经验、金币、击杀和掉落统一按 48 小时结算。
             let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;
             let profile = _offlineProfile(source.profile);
 

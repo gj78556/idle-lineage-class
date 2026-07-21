@@ -56,7 +56,7 @@ jobs:
       })();
     </script>'''
           custom_scripts = [
-              '    <script src="js/afk-dashboard.js?v=20260720-force-12h"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260720-force-48h"></script>',
           ]
 
           old_custom_lines = [
@@ -122,6 +122,14 @@ try {""",
 
           offline_path = Path("js/27-offline-rewards.js")
           offline = offline_path.read_text(encoding="utf-8")
+          offline, max_count = re.subn(
+              r"const OFFLINE_MAX_MS\s*=\s*\d+\s*\*\s*60\s*\*\s*60\s*\*\s*1000;",
+              "const OFFLINE_MAX_MS = 48 * 60 * 60 * 1000;",
+              offline,
+              count=1,
+          )
+          if max_count != 1:
+              raise SystemExit("failed to set 48-hour offline maximum")
           old_elapsed = "let elapsed = Math.min(rawElapsed, OFFLINE_MAX_MS);"
           forced_elapsed = "let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;"
           if forced_elapsed not in offline:
@@ -134,14 +142,14 @@ try {""",
               offline,
               count=1,
           )
-          if forced_elapsed not in offline or "capped: true," not in offline:
-              raise SystemExit("failed to apply forced 12-hour offline settlement")
+          if "const OFFLINE_MAX_MS = 48 * 60 * 60 * 1000;" not in offline or forced_elapsed not in offline or "capped: true," not in offline:
+              raise SystemExit("failed to apply forced 48-hour offline settlement")
           offline_path.write_text(offline, encoding="utf-8")
 
           html = path.read_text(encoding="utf-8")
           html = re.sub(
               r'js/27-offline-rewards\.js\?v=[^"\']+',
-              'js/27-offline-rewards.js?v=20260720-force-12h',
+              'js/27-offline-rewards.js?v=20260720-force-48h',
               html,
               count=1,
           )
@@ -153,6 +161,7 @@ try {""",
           set -euo pipefail
           test -f js/27-offline-rewards.js
           ! test -f js/offline.js
+          grep -Fq "const OFFLINE_MAX_MS = 48 * 60 * 60 * 1000;" js/27-offline-rewards.js
           grep -Fq "let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;" js/27-offline-rewards.js
           node --check js/27-offline-rewards.js
           node --check js/afk-dashboard.js

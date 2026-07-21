@@ -30,14 +30,14 @@
 
 - 上游从 `v3.6.100` 已内置 `js/27-offline-rewards.js`。
 - 当前版本使用上游官方离线收益系统，不再加载旧的自定义 `js/offline.js`。
-- 自定义加速规则：真实离线满 1 分钟且已有有效实战记录后，每次固定按 12 小时收益结算；同一离线时间段仍只能领取一次。
+- 自定义加速规则：真实离线满 1 分钟且已有有效实战记录后，每次固定按 48 小时收益结算；同一离线时间段仍只能领取一次。
 - 收益仍按官方最近实战效率折算；安全区、Boss、PVP 与活动特殊掉落不计入。
 - 旧自定义离线方案是完整补跑战斗 tick，最高 24 小时。它更接近真实战斗，但更重，也会和官方离线系统重复包装 `loadGame/saveGame/killMob`，因此不应同时启用。
 
 ## 上游更新后的同步清单
 
 1. 保留 `js/afk-dashboard.js`、`css/afk-app.css`、`sw.js`。
-2. 确认新版本仍加载上游 `js/27-offline-rewards.js`，并由同步工作流重新套用固定 12 小时结算补丁。
+2. 确认新版本仍加载上游 `js/27-offline-rewards.js`，并由同步工作流重新套用固定 48 小时结算补丁。
 3. 在新版本 `index.html` 中重新加入 `css/afk-app.css`、`js/afk-dashboard.js` 与 service worker 注册代码。
 4. 确认 `js/offline.js` 没有被重新加入运行脚本。
 5. 如果上游改了存档格式，检查 `js/afk-dashboard.js` 中读取 `lineage_idle_save_<slot>` 和 `player.offlineHunt` 的逻辑。
