@@ -56,7 +56,7 @@ jobs:
       })();
     </script>'''
           custom_scripts = [
-              '    <script src="js/afk-dashboard.js?v=20260720-official-offline"></script>',
+              '    <script src="js/afk-dashboard.js?v=20260720-force-12h"></script>',
           ]
 
           old_custom_lines = [
@@ -119,6 +119,33 @@ try {""",
           if "function _origEnforce() {\n  return;\n}" not in data:
               raise SystemExit("failed to disable origin banner")
           data_path.write_text(data, encoding="utf-8")
+
+          offline_path = Path("js/27-offline-rewards.js")
+          offline = offline_path.read_text(encoding="utf-8")
+          old_elapsed = "let elapsed = Math.min(rawElapsed, OFFLINE_MAX_MS);"
+          forced_elapsed = "let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;"
+          if forced_elapsed not in offline:
+              if old_elapsed not in offline:
+                  raise SystemExit("failed to locate upstream offline elapsed calculation")
+              offline = offline.replace(old_elapsed, forced_elapsed, 1)
+          offline = re.sub(
+              r"capped:\s*rawElapsed\s*>\s*OFFLINE_MAX_MS,",
+              "capped: true,",
+              offline,
+              count=1,
+          )
+          if forced_elapsed not in offline or "capped: true," not in offline:
+              raise SystemExit("failed to apply forced 12-hour offline settlement")
+          offline_path.write_text(offline, encoding="utf-8")
+
+          html = path.read_text(encoding="utf-8")
+          html = re.sub(
+              r'js/27-offline-rewards\.js\?v=[^"\']+',
+              'js/27-offline-rewards.js?v=20260720-force-12h',
+              html,
+              count=1,
+          )
+          path.write_text(html, encoding="utf-8")
           PY
 
       - name: Validate patched scripts
@@ -126,6 +153,8 @@ try {""",
           set -euo pipefail
           test -f js/27-offline-rewards.js
           ! test -f js/offline.js
+          grep -Fq "let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;" js/27-offline-rewards.js
+          node --check js/27-offline-rewards.js
           node --check js/afk-dashboard.js
 
       - name: Commit synchronized update

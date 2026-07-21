@@ -128,8 +128,8 @@
         const capHours = OFFICIAL_OFFLINE_CAP_HOURS;
         const map = anchor.map || (save.ms && save.ms.current) || '';
         const mapText = anchor.mapText || mapName(map) || '未记录';
-        const idleText = anchor.ts ? fmtIdle(idleMs) : (anchor.profileReady ? '等待离线记录' : '需先实战记录');
         const pending = anchor.eligible && anchor.ts && !isSafeMap(map) && idleMs >= 60000;
+        const idleText = pending ? '12 小时（加速）' : (anchor.ts ? fmtIdle(idleMs) : (anchor.profileReady ? '等待离线记录' : '需先实战记录'));
         const capped = idleMs >= capHours * 3600000;
         const mode = sum.classic ? '经典' : '一般';
         const name = sum.name || '未命名';

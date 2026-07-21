@@ -1,6 +1,6 @@
 // ===== 真正離線收益（獨立於戰鬥 tick，不補幀、不模擬戰鬥）=====
-// 公式：同地圖最近實戰每分鐘產出 × 可結算分鐘 × 70%。
-// 最短離線 1 分鐘、最多結算 12 小時；依實戰怪物組成抽取一般掉落與卡片。
+// 公式：同地圖最近實戰每分鐘產出 × 12 小時 × 70%。
+// 真實離線滿 1 分鐘後固定按 12 小時結算；依實戰怪物組成抽取一般掉落與卡片。
 // 頭目、PVP、任務專用品與活動事件不做離線抽取，避免事件重複觸發。
 // 🔀 混合制：「真正關閉網頁後重開」才走離線收益；切分頁、縮小與 bfcache 還原都由 js/01＋js/03 全額補跑。
 //    若玩家在背景中直接關頁，關頁前的背景時間會另存為補跑債，離線收益只從真正關頁時刻開始，避免兩軌混算。
@@ -809,7 +809,9 @@
             let from = Math.max(0, source.awaySince || 0, cpActive || 0, claimAt || 0);
             if (from > now) from = now;
             let rawElapsed = Math.max(0, now - from);
-            let elapsed = Math.min(rawElapsed, OFFLINE_MAX_MS);
+            // 自定义加速：保留 1 分钟真实离线门槛与 claim 防重复机制，
+            // 一旦满足挂机条件，经验、金币、击杀和掉落统一按 12 小时结算。
+            let elapsed = rawElapsed >= OFFLINE_MIN_MS ? OFFLINE_MAX_MS : rawElapsed;
             let profile = _offlineProfile(source.profile);
 
             if (!source.eligible || !profile || profile.map !== source.map || elapsed < OFFLINE_MIN_MS || profile.killsPerMin <= 0) {
@@ -857,7 +859,7 @@
             let result = {
                 mapName: source.mapName || profile.mapName || source.map,
                 elapsedMs: elapsed,
-                capped: rawElapsed > OFFLINE_MAX_MS,
+                capped: true,
                 exp: exp,
                 gold: gold,
                 kills: kills,
